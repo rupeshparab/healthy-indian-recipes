@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Healthy Indian Recipe Finder</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #fafaf7; color: #1f2933; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; }
+  .container { max-width: 760px; margin: 0 auto; }
+  header { margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 6px 0; color: #1a3a2e; }
+  .subtitle { color: #6b7280; font-size: 13px; margin: 0; }
+  .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+  .filter-group { margin-bottom: 14px; }
+  .filter-group:last-child { margin-bottom: 0; }
+  .filter-label { display: block; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #4b5563; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid #d1d5db; background: #fff; color: #374151; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; transition: all 0.12s ease; user-select: none; }
+  .chip:hover { border-color: #94a3b8; background: #f8fafc; }
+  .chip.active { background: #1a3a2e; border-color: #1a3a2e; color: #fff; }
+  .search-input { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; color: #1f2933; transition: border-color 0.12s, box-shadow 0.12s; }
+  .search-input:focus { outline: none; border-color: #ea580c; box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12); }
+  .search-hint { font-size: 11px; color: #9ca3af; margin-top: 6px; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  button.primary { background: #ea580c; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.12s; }
+  button.primary:hover { background: #c2410c; }
+  button.primary:disabled { background: #9ca3af; cursor: not-allowed; }
+  button.secondary { background: transparent; color: #6b7280; border: none; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  .status { color: #6b7280; font-size: 13px; font-style: italic; }
+  .results { margin-top: 8px; }
+  .empty { text-align: center; color: #9ca3af; padding: 30px 10px; font-size: 13px; }
+  .rec-card { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #ea580c; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .rec-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .rec-title { font-size: 15px; font-weight: 600; color: #1a3a2e; margin: 0; }
+  .rec-rank { font-size: 11px; background: #1a3a2e; color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 600; flex-shrink: 0; }
+  .rec-source { font-size: 12px; color: #6b7280; margin: 0 0 6px 0; }
+  .rec-source a { color: #ea580c; text-decoration: none; }
+  .rec-source a:hover { text-decoration: underline; }
+  .rec-why { font-size: 13px; color: #374151; margin: 0; }
+  .rec-tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 10px; background: #f3f4f6; color: #4b5563; padding: 2px 7px; border-radius: 999px; text-transform: lowercase; letter-spacing: 0.02em; }
+  .match-badge { display: inline-block; font-size: 10px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 1px 7px; border-radius: 999px; margin-left: 6px; font-weight: 500; text-transform: lowercase; letter-spacing: 0.02em; }
+  .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+  .load-more-wrapper { display: none; text-align: center; margin-top: 4px; margin-bottom: 16px; }
+  .load-more-wrapper.visible { display: block; }
+  .load-more-btn { background: #fff; color: #1a3a2e; border: 1px solid #d1d5db; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.12s; }
+  .load-more-btn:hover { background: #f3f4f6; border-color: #9ca3af; }
+  .load-more-count { font-size: 11px; color: #9ca3af; margin-top: 6px; }
+  .source-note { font-size: 11px; color: #9ca3af; margin-top: 14px; text-align: center; }
+  .source-note a { color: #6b7280; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Healthy Indian Recipe Finder</h1>
+    <p class="subtitle">Pick what you're in the mood for — or skip the filters entirely for a random 5. <span id="bankSize">Loading recipe bank…</span></p>
+  </header>
+
+  <div class="panel">
+    <div class="filter-group">
+      <label class="filter-label">Search (optional)</label>
+      <input type="text" id="searchInput" class="search-input" placeholder="e.g. paneer, sprouts, oats, lauki" autocomplete="off" />
+      <div class="search-hint">Ingredient or dish name. Synonyms match (paneer ↔ cottage cheese, lauki ↔ bottle gourd, baingan ↔ brinjal, etc.).</div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Meal</label>
+      <div class="chips" data-group="meal">
+        <div class="chip" data-value="Breakfast">Breakfast</div>
+        <div class="chip" data-value="Lunch">Lunch</div>
+        <div class="chip" data-value="Dinner">Dinner</div>
+        <div class="chip" data-value="Snack">Snack</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">How heavy?</label>
+      <div class="chips" data-group="heaviness">
+        <div class="chip" data-value="Light">Light</div>
+        <div class="chip" data-value="Medium">Medium</div>
+        <div class="chip" data-value="Heavy">Heavy &amp; filling</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Taste profile (pick any)</label>
+      <div class="chips" data-group="taste" data-multi="true">
+        <div class="chip" data-value="Sweet">Sweet</div>
+        <div class="chip" data-value="Savoury">Savoury</div>
+        <div class="chip" data-value="Spicy">Spicy</div>
+        <div class="chip" data-value="Tangy">Tangy</div>
+        <div class="chip" data-value="Mild">Mild</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Time available</label>
+      <div class="chips" data-group="time">
+        <div class="chip" data-value="Quick">Quick (&lt;15 min)</div>
+        <div class="chip" data-value="Medium">Medium (15–30 min)</div>
+        <div class="chip" data-value="Elaborate">Elaborate (30+ min)</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Cooking method (pick any)</label>
+      <div class="chips" data-group="cookingMethod" data-multi="true">
+        <div class="chip" data-value="Stovetop">Gas hob / Stovetop</div>
+        <div class="chip" data-value="Tawa">Tawa / Griddle</div>
+        <div class="chip" data-value="PressureCooker">Pressure cooker / Instant Pot</div>
+        <div class="chip" data-value="AirFryer">Air fryer</div>
+        <div class="chip" data-value="Microwave">Microwave</div>
+        <div class="chip" data-value="Oven">Oven / Baked</div>
+        <div class="chip" data-value="Steamer">Steamer</div>
+        <div class="chip" data-value="NoCook">No-cook / Raw</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Diet</label>
+      <div class="chips" data-group="diet">
+        <div class="chip" data-value="Vegetarian">Vegetarian</div>
+        <div class="chip" data-value="Vegan">Vegan</div>
+        <div class="chip" data-value="Eggetarian">Eggetarian</div>
+        <div class="chip" data-value="Non-veg">Non-veg</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Goal</label>
+      <div class="chips" data-group="goal">
+        <div class="chip" data-value="WeightLoss">Weight loss</div>
+        <div class="chip" data-value="HighProtein">High protein</div>
+        <div class="chip" data-value="Balanced">Balanced everyday</div>
+        <div class="chip" data-value="ComfortLight">Comfort but lighter</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">Region preference (optional)</label>
+      <div class="chips" data-group="region">
+        <div class="chip" data-value="North">North Indian</div>
+        <div class="chip" data-value="South">South Indian</div>
+        <div class="chip" data-value="Maharashtrian">Maharashtrian</div>
+        <div class="chip" data-value="East">East / Bengali</div>
+        <div class="chip" data-value="Gujarati">Gujarati</div>
+        <div class="chip" data-value="Any">Any region</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="findBtn" disabled>Loading…</button>
+      <button class="secondary" id="resetBtn">Reset</button>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="empty">Filters are all optional. Tap the button above — with or without selections — for 5 picks.</div>
+  </div>
+
+  <div class="load-more-wrapper" id="loadMoreWrapper">
+    <button class="load-more-btn" id="loadMoreBtn">Load 5 more</button>
+    <div class="load-more-count" id="loadMoreCount"></div>
+  </div>
+
+  <div class="source-note">
+    Recipes curated from trusted Indian creators &amp; nutritionists. Data refreshed daily.
+    <br><a href="./recipes.json" target="_blank" rel="noopener">View raw data</a>
+  </div>
+</div>
+
+<script>
+// ============== SYNONYM DICTIONARY (kept inline — small, used for search expansion) ==============
+const SYNONYMS = {
+  paneer:["paneer","cottage cheese","chenna"],
+  baingan:["baingan","brinjal","eggplant","aubergine"],
+  bhindi:["bhindi","okra","ladies finger"],
+  lauki:["lauki","bottle gourd","doodhi","ghiya"],
+  methi:["methi","fenugreek"],
+  chana:["chana","chickpea","chickpeas","garbanzo","kabuli chana","kala chana"],
+  moong:["moong","mung","green gram"],
+  masoor:["masoor","red lentil"],
+  rajma:["rajma","kidney bean","kidney beans"],
+  besan:["besan","gram flour","chickpea flour"],
+  atta:["atta","whole wheat flour"],
+  bajra:["bajra","pearl millet"],
+  jowar:["jowar","sorghum"],
+  ragi:["ragi","finger millet","nachni"],
+  curd:["curd","dahi","yogurt","yoghurt","raita"],
+  ghee:["ghee","clarified butter"],
+  gobi:["gobi","cauliflower"],
+  aloo:["aloo","potato"],
+  pyaaz:["pyaaz","onion"],
+  tamatar:["tamatar","tomato"],
+  palak:["palak","spinach"],
+  prawn:["prawn","prawns","shrimp","jhinga"],
+  chicken:["chicken","murgi"],
+  fish:["fish","machhi","machli"],
+  sprouts:["sprouts","sprouted moong","matki"],
+  oats:["oats","oatmeal"],
+  poha:["poha","flattened rice","beaten rice"],
+  dal:["dal","lentils","lentil","daal"],
+  rice:["rice","chawal"],
+  soya:["soya","soybean","nutrela","soya chunks"],
+  tofu:["tofu","soya paneer"],
+  millet:["millet","kangni","nachni","jowar","bajra","ragi","foxtail"],
+  pulao:["pulao","pilaf","biryani"],
+  idli:["idli"], dosa:["dosa"], upma:["upma"],
+  paratha:["paratha","stuffed bread"],
+  chilla:["chilla","cheela","savoury pancake"],
+  khichdi:["khichdi","khichdee"],
+  pumpkin:["pumpkin","kaddu"],
+  drumstick:["drumstick","moringa","sahjan"],
+  karela:["karela","bitter gourd"],
+  tori:["tori","turai","ridge gourd"],
+  tinda:["tinda","apple gourd"],
+  carrot:["carrot","gajar"],
+  capsicum:["capsicum","bell pepper","shimla mirch"],
+  peas:["peas","matar"],
+  beetroot:["beetroot","chukandar"],
+  cabbage:["cabbage","patta gobi"],
+  mushroom:["mushroom","khumbi"],
+  sweetpotato:["sweet potato","shakarkandi"],
+  banana:["banana","kela","raw banana","kacha kela"],
+  yam:["yam","suran","jimikand"],
+  arbi:["arbi","colocasia","taro"]
+};
+
+function expandQuery(q){
+  const lower=q.toLowerCase().trim();
+  if(!lower)return[];
+  const out=new Set([lower]);
+  for(const aliases of Object.values(SYNONYMS)){
+    if(aliases.some(a=>lower.includes(a)||a.includes(lower))){
+      aliases.forEach(a=>out.add(a));
+    }
+  }
+  return Array.from(out);
+}
+
+// ============== STATE ==============
+let RECIPES = [];          // loaded from recipes.json
+let searchPool = [];       // unshown matches for current search
+let shownCount = 0;
+let totalMatches = 0;
+
+const state = { search:'', meal:null, heaviness:null, taste:[], time:null, cookingMethod:[], diet:null, goal:null, region:null };
+
+function hasAnyFilter(){
+  return Boolean(state.search) || state.meal||state.heaviness||state.time||state.diet||state.goal||state.region ||
+    (state.taste&&state.taste.length) || (state.cookingMethod&&state.cookingMethod.length);
+}
+function updateButtonLabel(){
+  const btn=document.getElementById('findBtn'); if(!btn||btn.disabled&&!RECIPES.length)return;
+  btn.textContent = hasAnyFilter() ? 'Find 5 recipes' : 'Surprise me with 5';
+}
+
+// ============== DATA LOAD ==============
+async function loadRecipes(){
+  const btn=document.getElementById('findBtn');
+  const bankLabel=document.getElementById('bankSize');
+  try{
+    const res=await fetch('./recipes.json', {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    RECIPES = Array.isArray(data) ? data : (data.recipes || []);
+    const generatedAt = data && data.generated_at;
+    bankLabel.textContent = `Searching ${RECIPES.length.toLocaleString()} recipes instantly.` +
+      (generatedAt ? ` Last refresh: ${new Date(generatedAt).toLocaleDateString()}.` : '');
+    btn.disabled=false;
+    updateButtonLabel();
+  } catch (err) {
+    bankLabel.innerHTML = '<span style="color:#991b1b;">Could not load recipes.json — '+ (err.message||err) +'</span>';
+    btn.textContent='Unable to load';
+  }
+}
+
+// ============== UI WIRING ==============
+const searchInput=document.getElementById('searchInput');
+searchInput.addEventListener('input',()=>{ state.search=searchInput.value.trim(); saveState(); updateButtonLabel(); });
+searchInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter'){e.preventDefault(); document.getElementById('findBtn').click();} });
+
+document.querySelectorAll('.chips').forEach(group=>{
+  const groupName=group.dataset.group;
+  const multi=group.dataset.multi==='true';
+  group.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      const val=chip.dataset.value;
+      if(multi){
+        const arr=state[groupName];
+        const idx=arr.indexOf(val);
+        if(idx>=0){arr.splice(idx,1); chip.classList.remove('active');}
+        else{arr.push(val); chip.classList.add('active');}
+      } else {
+        if(chip.classList.contains('active')){
+          chip.classList.remove('active'); state[groupName]=null;
+        } else {
+          group.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+          chip.classList.add('active'); state[groupName]=val;
+        }
+      }
+      saveState(); updateButtonLabel();
+    });
+  });
+});
+
+function saveState(){ try{localStorage.setItem('recipefinder.state.v3',JSON.stringify(state));}catch(e){} }
+function loadState(){
+  try{
+    const raw=localStorage.getItem('recipefinder.state.v3');
+    if(!raw)return;
+    const saved=JSON.parse(raw);
+    Object.keys(saved).forEach(k=>{state[k]=saved[k];});
+    const si=document.getElementById('searchInput');
+    if(si&&typeof state.search==='string')si.value=state.search;
+    document.querySelectorAll('.chips').forEach(group=>{
+      const name=group.dataset.group; const v=state[name];
+      group.querySelectorAll('.chip').forEach(chip=>{
+        if(Array.isArray(v)&&v.includes(chip.dataset.value))chip.classList.add('active');
+        else if(!Array.isArray(v)&&v===chip.dataset.value)chip.classList.add('active');
+      });
+    });
+  }catch(e){}
+}
+loadState();
+
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  Object.keys(state).forEach(k=>{
+    if(Array.isArray(state[k]))state[k]=[];
+    else if(typeof state[k]==='string')state[k]='';
+    else state[k]=null;
+  });
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.getElementById('searchInput').value='';
+  document.getElementById('results').innerHTML='<div class="empty">Filters are all optional. Tap the button above — with or without selections — for 5 picks.</div>';
+  document.getElementById('status').textContent='';
+  document.getElementById('loadMoreWrapper').classList.remove('visible');
+  searchPool=[]; shownCount=0; totalMatches=0;
+  saveState(); updateButtonLabel();
+});
+
+// ============== SCORING ==============
+function scoreRecipe(r){
+  let score=0; let matchedTerm='';
+  if(state.meal&&!r.meal.includes(state.meal))return null;
+  if(state.heaviness&&r.heaviness!==state.heaviness)return null;
+  if(state.time&&r.time!==state.time)return null;
+  if(state.diet&&!r.diet.includes(state.diet))return null;
+  if(state.goal&&!r.goal.includes(state.goal))return null;
+  if(state.region&&state.region!=='Any'&&!r.region.includes(state.region)&&!r.region.includes('Any'))return null;
+  if(state.taste.length){
+    const overlap=state.taste.filter(t=>r.taste.includes(t));
+    if(overlap.length===0)return null;
+    score+=overlap.length;
+  }
+  if(state.cookingMethod.length){
+    const overlap=state.cookingMethod.filter(m=>r.cookingMethod.includes(m));
+    if(overlap.length===0)return null;
+    score+=overlap.length;
+  }
+  if(state.search){
+    const terms=expandQuery(state.search);
+    const haystack=(r.title+' '+r.description+' '+(r.ingredients||[]).join(' ')).toLowerCase();
+    const hit=terms.find(t=>haystack.includes(t));
+    if(!hit)return null;
+    matchedTerm=hit; score+=3;
+  }
+  if(state.meal)score++; if(state.heaviness)score++; if(state.time)score++;
+  if(state.diet)score++; if(state.goal)score++; if(state.region)score++;
+  return {score, matchedTerm};
+}
+
+function shuffle(a){
+  const r=a.slice();
+  for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; }
+  return r;
+}
+
+function rankAllMatches(){
+  const scored=[];
+  for(const r of RECIPES){
+    const s=scoreRecipe(r);
+    if(s)scored.push({r, ...s, jitter:Math.random()});
+  }
+  if(!scored.length)return [];
+  if(!hasAnyFilter()) return shuffle(scored);
+  scored.sort((a,b)=>b.score-a.score || a.jitter-b.jitter);
+  return scored;
+}
+
+function escapeHtml(s){return (s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+
+function renderCard(p, rank){
+  const r=p.r;
+  const query=encodeURIComponent(r.title+' '+r.source_name);
+  const url='https://www.google.com/search?q='+query;
+  const srcLabel=r.source_type.charAt(0).toUpperCase()+r.source_type.slice(1);
+  const matchedBadge=(state.search&&p.matchedTerm)?`<span class="match-badge">matched: ${escapeHtml(p.matchedTerm)}</span>`:'';
+  const tags=[r.heaviness, r.time+' time', ...(r.cookingMethod.slice(0,2)), ...(r.goal.slice(0,1))];
+  return `<div class="rec-card" data-source="${escapeHtml(r.source_name)}" data-meals="${escapeHtml(r.meal.join('|'))}">
+    <div class="rec-header"><h3 class="rec-title">${escapeHtml(r.title)}</h3><span class="rec-rank">#${rank}</span></div>
+    <p class="rec-source">${escapeHtml(srcLabel)}: <a href="${url}" target="_blank" rel="noopener">${escapeHtml(r.source_name)} &rarr; search</a> ${matchedBadge}</p>
+    <p class="rec-why">${escapeHtml(r.description)}</p>
+    <div class="rec-tags">${tags.map(t=>'<span class="tag">'+escapeHtml(t)+'</span>').join('')}</div>
+  </div>`;
+}
+
+function refreshLoadMoreUI(){
+  const wrapper=document.getElementById('loadMoreWrapper');
+  const count=document.getElementById('loadMoreCount');
+  const remaining=searchPool.length;
+  if(remaining<=0){ wrapper.classList.remove('visible'); return; }
+  wrapper.classList.add('visible');
+  const nextBatch=Math.min(5, remaining);
+  document.getElementById('loadMoreBtn').textContent=`Load ${nextBatch} more`;
+  count.textContent=`Showing ${shownCount} of ${totalMatches} matches`;
+}
+
+function takeNextBatch(n){
+  if(!searchPool.length) return [];
+  const usedSrc=new Set(); const usedMeals=new Set();
+  document.querySelectorAll('.rec-card').forEach(c=>{
+    const src=c.getAttribute('data-source'); if(src) usedSrc.add(src);
+    (c.getAttribute('data-meals')||'').split('|').forEach(m=>{ if(m) usedMeals.add(m); });
+  });
+  const taken=[];
+  while(taken.length<n && searchPool.length){
+    let bestIdx=0,bestPen=Infinity;
+    for(let i=0;i<searchPool.length;i++){
+      const r=searchPool[i].r;
+      const pen=(usedSrc.has(r.source_name)?2:0)+(r.meal.every(m=>usedMeals.has(m))?1:0);
+      if(pen<bestPen){bestPen=pen; bestIdx=i; if(pen===0)break;}
+    }
+    const item=searchPool.splice(bestIdx,1)[0];
+    usedSrc.add(item.r.source_name);
+    item.r.meal.forEach(m=>usedMeals.add(m));
+    taken.push(item);
+  }
+  return taken;
+}
+
+function appendBatch(batch){
+  const results=document.getElementById('results');
+  if(results.querySelector('.empty')||results.querySelector('.error')) results.innerHTML='';
+  const startRank=shownCount+1;
+  const html=batch.map((p,i)=>renderCard(p, startRank+i)).join('');
+  results.insertAdjacentHTML('beforeend', html);
+  shownCount += batch.length;
+}
+
+document.getElementById('findBtn').addEventListener('click',()=>{
+  if(!RECIPES.length) return;
+  const results=document.getElementById('results');
+  const status=document.getElementById('status');
+  status.textContent='';
+  document.getElementById('loadMoreWrapper').classList.remove('visible');
+  const t0=performance.now();
+  searchPool=rankAllMatches();
+  totalMatches=searchPool.length;
+  shownCount=0;
+  results.innerHTML='';
+  const ms=Math.round(performance.now()-t0);
+  if(!totalMatches){
+    results.innerHTML='<div class="error">No recipes matched all of your filters. Try loosening a constraint.</div>';
+    status.textContent=`${ms} ms · scanned ${RECIPES.length.toLocaleString()} recipes · 0 matches`;
+    return;
+  }
+  appendBatch(takeNextBatch(5));
+  refreshLoadMoreUI();
+  status.textContent=`${ms} ms · scanned ${RECIPES.length.toLocaleString()} recipes · ${totalMatches.toLocaleString()} match${totalMatches===1?'':'es'}`;
+});
+
+document.getElementById('loadMoreBtn').addEventListener('click',()=>{
+  const batch=takeNextBatch(5);
+  if(!batch.length) return;
+  appendBatch(batch);
+  refreshLoadMoreUI();
+});
+
+// Kick off
+loadRecipes();
+</script>
+</body>
+</html>
